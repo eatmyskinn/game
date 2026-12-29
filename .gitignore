@@ -1,0 +1,8 @@
+Saves/
+*.key
+*.rbxl*
+!Village.rbxlx
+__pycache__/
+*.blend1
+*.new
+*.log

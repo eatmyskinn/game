@@ -1,0 +1,107 @@
+-- Command-level acceptance checks. No cloud access or live player state required.
+local P=require(game.ReplicatedStorage.Shinobi.Profile)
+local SS=game.ServerScriptService
+local S,C,L=require(SS.Simulation),require(SS.Commands),require(SS.Ledger)
+local W=require(game.ReplicatedStorage.Shinobi.World)
+local function fake()
+ local provider={data={}}
+ function provider:UpdateAsync(key,transform)
+  if self.denied then error("test failure") end
+  local record=transform(P.copy(self.data[key]))
+  if not record then return nil end
+  self.data[key]=P.copy(record) return P.copy(record)
+ end
+ return provider
+end
+local function start()
+ local db=fake()
+ local ledger=L.new(db,"A",function() return 33 end)
+ local s=S.new({random=function() return .03 end})
+ local a=s:add(11,"Гость",ledger:load(11))
+ local function cmd(...) C.handle(s,a,ledger,...) end
+ cmd("look",P.look({}))
+ return s,a,cmd,ledger,db
+end
+local function waitSim(s)
+ for _=1,75 do s:step(1/60) end
+end
+return function(t)
+ local e=t.expect
+ t.test("Fresh character can enter without rolls and earns arts by level",function()
+  local s,a,cmd=start()
+  cmd("enter")
+  e.truthy(a.playing)
+  e.equal(#a.d.owned,0)
+  for _,j in ipairs({1,2,3,4,5,6,9,10,11}) do e.equal(a.d.bar[j],-99) end
+  P.reward(a.d,100,0,0) e.equal(a.d.bar[9],210) e.equal(a.d.bar[10],-99)
+  P.reward(a.d,200,0,0) e.equal(a.d.bar[10],211) e.equal(a.d.bar[11],-99)
+  P.reward(a.d,200,0,0) e.equal(a.d.bar[11],212)
+ end)
+ t.test("First visit: appearance, element, bloodline, village, menu, return",function()
+  local s,a,cmd=start()
+  e.equal(a.playing,false)
+  cmd("roll",3,1,-1,-1)
+  e.equal(a.d.slots[3],5)
+  cmd("roll",1,1,-1,-1)
+  e.equal(a.d.slots[1],-1)
+  waitSim(s)
+  cmd("roll",1,1,-1,-1)
+  e.equal(a.d.slots[1],0) e.equal(a.d.seals,20)
+  cmd("enter") e.equal(a.playing,true) e.equal(a.room,0)
+  e.equal(a.d.bar[1],50) e.equal(a.d.bar[4],0)
+  cmd("home") e.equal(a.playing,false)
+  cmd("enter") e.equal(a.p,W.spawn) e.equal(a.d.slots[3],5)
+ end)
+ t.test("A gift can be the first bloodline and never consumes a seal",function()
+  local s,a,cmd=start()
+  cmd("claim",13) cmd("claim",10)
+  e.equal(P.eye(a.d),13) e.equal(a.d.bar[4],130) e.equal(#a.d.owned,1)
+  cmd("roll",3,1,-1,-1) cmd("enter")
+  e.equal(a.playing,true) e.equal(a.d.seals,20)
+ end)
+ t.test("Failed charge does not award items or consume the balance",function()
+  local s,a,cmd,ledger,db=start()
+  cmd("claim",11) db.denied=true
+  cmd("roll",1,10,-1,-1)
+  e.equal(#a.d.owned,1) e.equal(a.d.seals,20) e.equal(a.busy,false)
+  db.denied=false cmd("roll",1,10,-1,-1)
+  e.equal(#a.d.history,10) e.equal(a.d.seals,10)
+ end)
+ t.test("A fresh lease prevents a second server writing to the same profile",function()
+  local s,a,cmd,ledger,db=start()
+  cmd("claim",11)
+  local time=51
+  local second=L.new(db,"B",function() return time end)
+  e.equal(second:load(11),nil)
+  time=172
+  local newer=second:load(11)
+  e.equal(P.eye(newer),11)
+  e.equal(ledger:commit(11,a.d,true),false)
+  e.equal(second:commit(11,newer,true),true)
+  local nextUser=ledger:load(11)
+  e.equal(P.eye(nextUser),11)
+ end)
+ t.test("The training inventory is isolated, even after returning from a duel",function()
+  local s,a,cmd,ledger=start()
+  cmd("claim",10) cmd("training",1)
+  e.equal(a.d.training,true)
+  cmd("gear",1,3) cmd("stat",5,false)
+  e.equal(ledger:commit(11,a.d,false),false)
+  local room=a.room
+  cmd("duel",3)
+  e.equal(a.duel.quick,false)
+  cmd("leave") e.equal(a.room,room)
+  cmd("home")
+  e.equal(a.d.gear[1],0) e.equal(a.d.stats[5],0)
+  e.equal(a.d.seals,20) e.equal(P.eye(a.d),10) e.equal(s.rooms[room],nil)
+ end)
+ t.test("A roll lock protects a slot in the hall and in presets",function()
+  local s,a,cmd=start()
+  cmd("claim",10) cmd("preset",1,true)
+  cmd("roll",1,1,-1,-1)
+  cmd("equip",1,0) cmd("lock",1)
+  waitSim(s)
+  cmd("roll",1,10,-1,-1) cmd("preset",1,false)
+  e.equal(a.d.slots[1],0) e.equal(a.d.seals,19)
+ end)
+end
