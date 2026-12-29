@@ -32,6 +32,7 @@ local function aim()
  local d=V(-math.sin(angle),0,-math.cos(angle))
  local side=d:Cross(U)
  local move=d*((pressed.w and 1 or 0)-(pressed.s and 1 or 0))+side*((pressed.d and 1 or 0)-(pressed.a and 1 or 0))
+ if ui.axis then move+=side*ui.axis.X-d*ui.axis.Y end
  if move.Magnitude>1 then move=move.Unit end
  local direction=d*math.cos(pitch)+U*math.sin(pitch)
  if cam and ui.me and ui.mode=="play" then
@@ -102,6 +103,7 @@ local function press(a,isDown)
  elseif a=="skip" then if isDown and not duel and ui.d.lesson<6 then ui:send("skip") end
  else key(a,isDown) end
 end
+if UIS.TouchEnabled then module("Touch").bind(ui,press) end
 local codes={W="w",S="s",A="a",D="d",Q="dash",LeftShift="run",Space="jump",LeftAlt="alt",F="block",C="charge",X="swap",Z="form",J="eye",
  One=1,Two=2,Three=3,R=4,T=5,Y=6,V=7,B=8,Four=9,Five=10,Six=11,Seven="potion",N="sword",
  M="menu",P="shop",K="map",Tab="skills",G="guide",H="rewards",L="skip",E="use",Backspace="back",
@@ -115,7 +117,8 @@ for keyName,a in pairs(codes) do
  act.Pressed:Connect(function() press(a,true) end)
  act.Released:Connect(function() press(a,false) end)
 end
-UIS.InputChanged:Connect(function(input)
+UIS.InputChanged:Connect(function(input,processed)
+ if input.UserInputType==Enum.UserInputType.Touch and ((ui.touchHeld and ui.touchHeld(input)) or processed and not ui.drag) then return end
  if input.UserInputType==Enum.UserInputType.MouseMovement or input.UserInputType==Enum.UserInputType.Touch then
   if ui.mode=="play" and not alt and not (ui.snapshot and ui.snapshot.duel) then
    local sensitivity=ui.d.options[1]*.0036
@@ -191,7 +194,7 @@ Run:BindToRenderStep("ShinobiClient",Enum.RenderPriority.Camera.Value+6,function
  local active=ui.mode=="play"
  if active~=wasActive then
   wasActive=active lastCamera=os.clock()
-  if not active then pressed={} alt=false end
+  if not active then pressed={} alt=false if ui.clearTouch then ui.clearTouch() end end
  end
  local capture=active and not alt and UIS.PreferredInput==Enum.PreferredInput.KeyboardAndMouse
  UIS.MouseBehavior=capture and Enum.MouseBehavior.LockCenter or Enum.MouseBehavior.Default

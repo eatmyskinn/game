@@ -243,6 +243,40 @@ function UI:page_settings(p)
  Q.text(n,28,586,1052,46,"WASD — движение    •    Q — рывок    •    C — заряд    •    F — блок    •    X — подмена",20,Q.muted,"center")
 end
 
+function UI:page_traveler(p)
+ local box=Q.panel(p,460,310,680,280,"111728","ac8854",.04)
+ Q.text(box,24,30,632,60,"СТРАННИК  /  "..self.d.coins.." монет",29,Q.gold,"center",true)
+ Q.button(box,65,123,550,72,"Купить настой за 15 монет",function() self:send("bargain") end,"teal",24)
+ self:exit(p)
+end
+function UI:page_frontier(p)
+ local d=self.d
+ local s=self.snapshot or {}
+ local box=Q.panel(p,220,128,1160,658,"111728","aa8053",.05)
+ local today=s.day==d.day
+ Q.text(box,55,33,1050,54,"ДОЗОР ДОЛИНЫ     /     Слава: "..d.glory,36,Q.gold,nil,true,Q.bold)
+ Q.text(box,55,112,1050,40,("Враги  %d / 5      •      Контракты  %d / 2"):format(today and d.hunts or 0,today and d.orders or 0),28,Q.cream)
+ Q.text(box,55,162,1050,40,"За каждую цель +60 монет и +3 печати. Обновление в 00:00 UTC.",22,Q.gold)
+ Q.text(box,55,240,1050,42,d.clan==0 and "Выбери клан навсегда в деревне. Нажми дважды для подтверждения." or "Победы в налётах на этом сервере",23,Q.cream)
+ for i,name in ipairs({"Янтарь","Иней","Пепел"}) do
+  local label=name.."   /   "..((s.scores or {})[i] or 0)
+  local button,caption
+  button,caption=Q.button(box,55+(i-1)*358,305,330,75,label,function()
+   if d.clan~=0 then return end
+   if caption.Text=="Подтвердить: "..name then self:send("clan",i)
+   else caption.Text="Подтвердить: "..name end
+  end,d.clan==i and "teal" or "dark",23)
+ end
+ Q.text(box,55,432,1050,40,"Налёт • +90 монет, +2 материала. Шанс получить 5 печатей — 10%.",23,Q.gold)
+ if s.raid then
+  Q.button(box,55,511,1050,69,"Отметить налёт на карте • "..s.raid[1],function()
+   self.waypoint={name=s.raid[1],p=s.raid[2]} self.guide=true self:show("play")
+  end,"teal",23)
+ else
+  Q.text(box,55,511,1050,69,"Сейчас в долине тихо. Следи за сообщениями дозора.",24,Q.cream)
+ end
+ self:exit(p)
+end
 function UI:page_profile(p)
  local d=self.d
  local n=Q.frame(p,-130,-48,438,1000,"100f1c",.035)
@@ -250,9 +284,9 @@ function UI:page_profile(p)
  Q.frame(n,435,0,3,1000,"ea762b")
  Q.shade(n,296,0,138,1000,"a9481c",1,.77)
  Q.text(p,43,79,244,72,"МЕНЮ",52,Q.cream,nil,true,Q.bold)
- local tabs={{"Профиль","profile"},{"Техники","build"},{"Шаринганы","eyes"},{"Наследие","hall"},{"Инвентарь","inventory"},{"Карта","map"},{"Задания","jobs"},{"Арена","arena"},{"Отряд","party"},{"Настройки","settings"}}
+ local tabs={{"Профиль","profile"},{"Техники","build"},{"Шаринганы","eyes"},{"Наследие","hall"},{"Инвентарь","inventory"},{"Карта","map"},{"Задания","jobs"},{"Арена","arena"},{"Отряд","party"},{"Кланы и налёты","frontier"},{"Настройки","settings"}}
  for i,item in ipairs(tabs) do
-  local y=163+(i-1)*53
+  local y=159+(i-1)*50
   if i==1 then Q.diamond(p,36,y+22,15,Q.orange) end
   Q.button(p,55,y,218,43,item[1],function() self:show(item[2]) end,i==1 and "fire" or "dark",21)
  end

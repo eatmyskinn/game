@@ -142,6 +142,7 @@ function S:remove(a)
  self.requests[a.id]=nil
 end
 function S:valid(a,b)
+ if b and b.group=="merchant" then return false end
  if a==b or not a or not b or a.room~=b.room or not a.playing or not b.playing or b.hp<=0 or b.kind=="escort" and a.player then return false end
  if b.player and a.player then return a.duel~=nil and a.duel==b.duel and not a.duel.result end
  if b.kind=="dummy" and not a.player then return false end
@@ -246,5 +247,5 @@ function S:step(dt)
 end
 S.timers={"stun","safe","hurt","lock","daze","wait","cd","guard","parry","wet","chaseTime","evade","eye","echo","flash","med","fan","reflect","cloak","thread","buffer","comboTime","streak","trace","blink","pose","face","confirm","combat"}
 -- Each system installs methods on the simulation without cyclic requires.
-for _,name in ipairs({"Movement","Combat","Techniques","Adventure","Arena"}) do require(script.Parent:WaitForChild(name))(S) end
+for _,name in ipairs({"Movement","Combat","Techniques","Adventure","Arena","Frontier"}) do require(script.Parent:WaitForChild(name))(S) end
 return S

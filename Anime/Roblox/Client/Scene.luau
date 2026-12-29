@@ -17,6 +17,7 @@ local function part(parent,name,sz,at,c,m)
  p.Size=sz*S p.Position=at*S p.Color=C(c) p.Material=m or Enum.Material.SmoothPlastic p.Name=name p.Parent=parent return p
 end
 local petalColors={"f47546","ffad3f","ff9fa4","ffc7b8","dc3839"}
+local mobile=game:GetService("UserInputService").TouchEnabled
 local function petals(self,at,t)
  if self.quality==0 then return end
  local count=math.floor(54*self.quality)
@@ -203,7 +204,7 @@ function Scene:snapshot(packet)
   for k,x in pairs(self.models) do self:dispose(x) self.models[k]=nil end
   if self.vfx then self.vfx:clear() end
  end
- self:detail(ui.d.options[3])
+ self:detail(math.min(ui.d.options[3],mobile and .52 or 1))
  self.set.Parent=not packet.duel and self.folder or nil
  local gate=false local found={}
  for _,rec in ipairs(packet.walls) do
@@ -273,9 +274,12 @@ function Scene:frame(dt,t)
    local p=x.p
    if bit32.btest(row[9],64) then p-=U*.56 end
    local world=CFrame.lookAt(p*S,p*S+x.dir)
-   if (ui.me[3]-p).Magnitude<45 or t>(x.nextDraw or 0) then
-    x.nextDraw=t+.086
-    Animation.pose(x.rig,world,row,t+id*.53,false,dt)
+   local range=(ui.me[3]-p).Magnitude
+   if here or range<(mobile and 17 or 45) or t>=(x.nextDraw or 0) then
+    local elapsed=x.lastDraw and math.min(t-x.lastDraw,.16) or dt
+    x.lastDraw=t
+    x.nextDraw=t+(mobile and (range>36 and .125 or .05) or .086)
+    Animation.pose(x.rig,world,row,t+id*.53,false,elapsed)
    end
    if x.lastFlags~=row[9] or x.lastRings~=ui.snapshot.rings then
     x.lastFlags=row[9] x.lastRings=ui.snapshot.rings

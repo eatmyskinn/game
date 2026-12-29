@@ -46,13 +46,17 @@ function T.pose(rig,origin,row,t,demo,dt)
  local hurt=row[14]/.19
  local ready=demo or wind or block or f>=0 or row[13]>0
  local step=math.min(dt or .0167,.1)
- rig.stride=(rig.stride or 0)+step*(speed>.6 and 16.8 or 11.6)
+ -- Ease acceleration and preserve foot phase when slowing to a stop.
+ rig.pace=(rig.pace or speed)+(speed-(rig.pace or speed))*(1-math.exp(-step*17))
+ speed=rig.pace<.015 and 0 or rig.pace
+ rig.stride=(rig.stride or 0)+step*math.min(1,speed*2)*(5+11.8*speed)
  local cycle=rig.stride
  local velocity=row[25] or Vector3.zero
  if rig.wasAir and not air then rig.impact=math.clamp(-(rig.falling or 0)/13,.24,1) end
  rig.wasAir=air rig.falling=velocity.Y
  rig.impact=math.max(0,(rig.impact or 0)-step*4.9)
  local land=sin(rig.impact*pi*.88)
+ if not air and not swim and not demo then origin*=C(0,-.16*land,0) end
  local fall=math.clamp(-velocity.Y/10,0,1)
  local glide=math.clamp(velocity.Y/11,0,1)
  local idle=sin(t*3.23)
@@ -197,7 +201,11 @@ function T.pose(rig,origin,row,t,demo,dt)
  end
  if row[5]<=0 then origin=origin*C(0,.69,0)*A(-1.43,0,.17) end
  if dt and rig.lastPose then
-  local amount=1-math.exp(-dt*(f>=0 and 54 or 23))
+  local rate=f>=0 and 54 or air and 32 or 23
+  local amount=1-math.exp(-dt*rate)
+  for joint,previous in pairs(rig.lastPose) do
+   if not rot[joint] and amount<.99 then rot[joint]=previous:Lerp(CFrame.identity,amount) end
+  end
   for joint,cf in pairs(rot) do rot[joint]=(rig.lastPose[joint] or cf):Lerp(cf,amount) end
  end
  rig.lastPose=rot

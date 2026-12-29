@@ -7,6 +7,18 @@ local C={}
 local function int(x,lo,hi) return type(x)=="number" and x%1==0 and x>=lo and x<=hi end
 local function safe(a) return not a.duel and (not a.playing or a.d.training or W.safe(a.p) and a.combat<=0) end
 function C.change(s,a,d,op,i,j,h,g)
+ if op=="clan" and int(i,1,3) and a.room==0 and a.playing and not d.training then
+  if d.clan~=0 then return false,"Ты уже выбрал клан" end
+  d.clan=i
+  return true,"Клан выбран"
+ end
+ if op=="bargain" and a.playing and a.room==0 then
+  local m=s:room(a).trader
+  if not m or (m.p-a.p).Magnitude>4 then return false,"Странник уже ушёл" end
+  if d.coins<15 then return false,"Нужно 15 монет" end
+  d.coins-=15 d.flasks+=1
+  return true,"Настой +1"
+ end
  if op=="settings" and int(i,1,5) and type(j)=="number" and j==j then
   d.options[i]=math.clamp(j,i==1 and .18 or 0,i==1 and 2 or 1)
   return true

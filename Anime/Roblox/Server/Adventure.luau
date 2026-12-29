@@ -48,6 +48,7 @@ function S:setupDrill(a,id)
  self:tell(a,B.drill_tips[id] or B.drill_tips[1])
 end
 function S:worldStep(room,dt)
+ if room.id==0 then self:frontier(room) end
  if room.respawn and self.time>=room.respawn then self:wakeBird(room) end
  if room.cut and room.cutUntil<=self.time then room.cut=false end
  if room.escort and room.escort.hp>0 then
@@ -137,6 +138,7 @@ function S:complete(a)
  local job=W.jobs[a.job]
  if not job then return end
  a.job=0 a.progress=0
+ self:daily(a,"orders")
  self:tell(a,job[2].."  •  "..P.reward(a.d,job[5],job[6],job[7]))
  self:changed(a)
 end
@@ -155,6 +157,9 @@ end
 function S:use(a)
  if a.duel then return end
  local room=self:room(a)
+ if room.trader and (room.trader.p-a.p).Magnitude<2.6 and W.nearest(a.p)==0 then
+  self:send(a,"page","traveler") return
+ end
  for i,p in ipairs(W.secrets) do
   if not P.has(a.d.scrolls,i) and (p-a.p).Magnitude<=2.86 then
    table.insert(a.d.scrolls,i)
@@ -249,6 +254,7 @@ function S:kill(killer,b)
   return
  end
  local room=self:room(b)
+ if b.group=="raid" then self:raidKill(room,b) end
  if b.kind=="escort" then
   room.escort=nil
   for _,a in pairs(self.players) do
@@ -269,6 +275,7 @@ function S:kill(killer,b)
   if b.room~=a.room or not a.playing or a.hp<=0 then continue end
   local participated=b.damage[a.id]~=nil or (a.team and a.team[killer.id] and (a.p-b.p).Magnitude<38)
   local here=(a.p-b.p).Magnitude<35
+  if participated and here and b.kind~="dummy" then self:daily(a,"hunts") end
   if b.kind=="bird" then
    if participated and (a.p-b.p).Magnitude<62 then
     local first=not a.d.boss
@@ -319,7 +326,7 @@ function S:deathStep(a)
   if a.elite or a.group=="bridge" or a.group=="river" then
    if a.dead>=(a.elite and 45 or 20) then
     a.cycles=0 a.wind=0 a.lock=0 a.evade=0
-    self:place(a,a.home) a.hp=a.maxhp a.damage={} a.grit=80 a.swapped=false a.alert=false a.killed=false a.dead=0 a.cd=2
+    self:place(a,a.home) a.hp=a.maxhp a.damage={} a.lastAlly=nil a.grit=80 a.swapped=false a.alert=false a.killed=false a.dead=0 a.cd=2
    end
   else self.units[a.id]=nil end
  end
@@ -327,6 +334,18 @@ end
 function S:ai(a,dt)
  if a.kind=="dummy" then
   if a.combat<=0 and (a.p-a.home).Magnitude>.05 then self:place(a,a.home) end
+  return
+ end
+ if a.group=="merchant" then
+  local dest=a.guardRoute[a.activePoint]
+  if (a.p-dest).Magnitude<.4 then
+   a.move=Z
+   a.pause=(a.pause or 0)+dt
+   if a.pause>8 then a.pause=0 a.activePoint=3-a.activePoint end
+  else
+   a.dir=W.dir(a.p,dest) a.move=a.dir
+   W.move(a,a.dir*dt*1.6,self:blocks(a))
+  end
   return
  end
  if a.kind=="escort" or a.stun>0 then return end

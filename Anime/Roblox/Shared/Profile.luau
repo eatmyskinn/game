@@ -22,6 +22,7 @@ function P.look(source)
 end
 function P.new(training)
  local d={version=1,created=false,bell=false,exam=false,boss=false,gift=false,shortcut=false,skin=false,
+  clan=0,glory=0,day=-1,hunts=0,orders=0,
   xp=0,points=0,coins=0,seals=20,dust=0,flasks=2,materials=0,wins=0,victories={},lesson=1,
   slots={-1,-1,-1,-1},locked={false,false,false,false},bar=table.create(11,-99),
   owned={},unlocked={},master=table.create(14,0),stats={0,0,0,0,0},talents={},gear={0,0},charms={},charm=0,sets={false,false,false},

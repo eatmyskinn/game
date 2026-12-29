@@ -10,6 +10,7 @@ return function(UI)
 function UI:buildHud()
  local d=self.d
  local h=self.hud h:ClearAllChildren()
+ if self.buildTouch then self.buildTouch(h) end
  local w={}
  self.widgets=w self.bindCode=table.concat(d.bar,",")
  w.roam=Q.frame(h,0,0,1600,900)
@@ -40,6 +41,7 @@ function UI:buildHud()
  end
  Q.icon(w.roam,27,659,31,12,"ffcc61",nil,true)
  w.wallet=Q.text(w.roam,69,656,361,35,"",20,"ffe2a2",nil,true,Q.bold)
+ w.raid=Q.text(w.roam,1050,265,515,45,"",20,Q.gold,"right",true,Q.bold)
  w.task=Q.panel(w.roam,1174,84,397,111,"131628","8f7856",.22)
  Q.text(w.task,19,7,312,30,"ЦЕЛЬ     /     G — МАРШРУТ",16,Q.gold)
  w.goal=Q.fit(Q.text(w.task,18,35,362,38,"",22,Q.cream,nil,true,Q.bold))
@@ -151,6 +153,7 @@ function UI:updateHud(_)
   crop(w.timer,math.ceil(state.duel[3])) crop(w.start,state.duel[2]>0 and math.ceil(state.duel[2]) or state.duel[3]>98.45 and "БОЙ" or "")
   return
  end
+ crop(w.raid,state.raid and ("%s • Врагов: %d • %d с"):format(state.raid[1],state.raid[4],state.raid[3]) or "")
  visible(w.skip,d.lesson<6)
  local target=self.waypoint and self.waypoint.p or state.goal
  if self.waypoint and (self.waypoint.p-a[3]).Magnitude<2.8 then self.waypoint=nil end
@@ -168,6 +171,7 @@ function UI:updateHud(_)
  local action=spot and spot[4] or nil
  for i,v in ipairs(W.secrets) do if not P.has(d.scrolls,i) and (a[3]-v).Magnitude<2.86 then action="Поднять тайный свиток" end end
  if state.job==3 and dist<4 then action="Освободить пленника" end
+ if state.merchant and not spot then action="Странник • настой за 15 монет" end
  visible(w.prompt,action~=nil)
  if action then crop(w.promptText,"E   •   "..action) end
  visible(w.trial,state.test~=nil or state.training)

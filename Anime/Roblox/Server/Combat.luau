@@ -58,6 +58,16 @@ function S:hit(a,b,base,k,dir,point)
   dmg=math.max(1,math.round(base*math.max(.42,1-a.hits*.055)*(a.form>=0 and 1.12 or 1)*P.bonus(a.d,stat)))
   if a.sword and k>=-4 and k<=-1 then dmg+=P.edge(a.d) end
   if k==0 then dmg+=a.resonance*6 a.resonance=0 end
+  if a.team and (bird or b.elite or b.group=="raid") then
+   local prior=b.lastAlly
+   if prior and prior~=a.id and a.team[prior] and self.time-b.linkTime<=2 then
+    dmg=math.round(dmg*1.15)
+    if self.time>=(b.linkNotice or 0) then
+     self:tell(a,"Связка отряда • +15% урона") b.linkNotice=self.time+4
+    end
+   end
+   b.lastAlly=a.id b.linkTime=self.time
+  end
   a.hits+=1 a.total+=dmg a.streak=1.35 a.awake=math.min(100,a.awake+7)
   if k>=-3 and k<=-1 and a.ground then a.combo=-k a.comboTime=.91 elseif k==-4 or k==-6 then a.combo=0 end
   if a.atk and a.atk.k==k then a.atk.didHit=true end

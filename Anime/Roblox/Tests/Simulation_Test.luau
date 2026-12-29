@@ -94,6 +94,8 @@ return function(t)
  -- A substitution interrupts stun and prevents repeating before cooldown.
  t.test("Substitution breaks control loss for 30 chakra",function()
   local s,a=make() a.stun=1.5 a.move=Vector3.xAxis
+  s:press(a,"swap",true) e.equal(a.mp,100) e.equal(a.stun,1.5)
+  a.d.xp=100
   s:press(a,"swap",true) s:press(a,"swap",true)
   e.near(a.p.X,6,.05) e.equal(a.mp,70) e.equal(a.stun,0) e.truthy(a.safe>0)
  end)
