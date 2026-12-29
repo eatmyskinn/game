@@ -63,10 +63,10 @@ local function bake(group,spec,raw,eye)
   local key=tint..band
   if cmap[key] then return cmap[key] end
   local c=Color3.fromHex(tint)
-  if band==0 then c=Color3.new(c.R*.62,c.G*.62,c.B*.77)
-  elseif band==3 then c=Color3.new(c.R*.84,c.G*.69,c.B*.73)
+  if band==0 then c=Color3.new(c.R*.56,c.G*.61,c.B*.79)
+  elseif band==3 then c=Color3.new(c.R*.89,c.G*.71,c.B*.69)
   elseif band==4 then c=Color3.new(c.R*.58,c.G*.51,c.B*.71)
-  elseif band==2 then c=c:Lerp(Color3.new(1,.95,.9),.082) end
+  elseif band==2 then c=c:Lerp(Color3.new(1,.92,.78),.145) end
   local id=mesh:AddColor(c,1)
   cmap[key]=id
   return id
@@ -104,7 +104,7 @@ local function bake(group,spec,raw,eye)
    local normalKey=n.Magnitude>.01 and n.Unit or Vector3.yAxis
    if not normalIds[normalKey] then normalIds[normalKey]=mesh:AddNormal(normalKey) end
    normals[i]=normalIds[normalKey]
-   colors[i]=unlit and normal or lambert<(face and .29 or .035) and shade or lambert>.86 and not face and light or normal
+   colors[i]=unlit and normal or lambert<(face and .29 or .035) and shade or lambert>(hair and .69 or .84) and not face and light or normal
    if r[3]=="iris" and not group.iris then colors[i]=y>.005 and shade or y<-.007 and light or normal end
    if group.iris then
     local rise=r[2]:find("Quiet") and .756 or r[2]:find("Flare") and 1.115 or 1

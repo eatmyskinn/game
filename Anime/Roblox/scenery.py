@@ -213,9 +213,9 @@ def make(world,part,obj):
  box('Дно протоки',(0,-3.22,-96),(18,.5,44),'267786',SAND)
  box('Дно озера',(0,-3.22,-158),(82,.5,80),'387387',SAND)
  for name,x,z,w,d in [('Река',0,-60,517,28.07),('Рукав',0,-96,18,44.08),('Водохранилище',0,-158,82,80)]:
-  box(name,(x,-1.119,z),(w,.22,d),'37b8c5',PLASTIC,opacity=.87,shadow=False)
+  box(name,(x,-1.119,z),(w,.22,d),{'Река':'319eab','Рукав':'359d94','Водохранилище':'287e93'}[name],PLASTIC,opacity=.76,shadow=False)
   for i in range(44):
-   box('Рябь',(x+rr(-w*.45,w*.45),-.989,z+rr(-d*.49,d*.49)),(rr(.2,2.75),.03,rr(.04,.18)),'bff0db',PLASTIC,yaw=rr(-.21,.2),shadow=False,opacity=.39)
+   box('Рябь',(x+rr(-w*.45,w*.45),-.989,z+rr(-d*.49,d*.49)),(rr(.2,2.75),.03,rr(.04,.18)),'d8f6df',PLASTIC,yaw=rr(-.21,.2),shadow=False,opacity=.39)
  for n in range(102):
   a=n*2.4
   dist=rr(127,221)
@@ -629,5 +629,37 @@ def make(world,part,obj):
     post('Обелиск',u,2,v,4,1.6,COAL,SLATE)
     ball('Огонь', (u,4.6,v),(1,1.7,1),c,NEON)
   torii(x,0,z+13,1.2)
+ # Decorative geometry uses a separate seed to preserve routes and colliders.
+ area('10A • Сад школы')
+ garden=random.Random(822)
+ for side in (-1,1):
+  for z in (-5.8,1,7.8):
+   for j in range(5):
+    x=side*5.8+garden.uniform(-.42,.42)
+    v=z+garden.uniform(-1,1)
+    h=garden.uniform(.63,.98)
+    stem('Стебель',(x,.27,v),(x,h,v),.032,'436448',shadow=False)
+    ball('Цветок',(x,h,v),(.24,.16,.22),garden.choice(['fff1bf','ef8754','ffb0ac']),shadow=False)
+    ball('Сердцевина',(x,h+.07,v),(.095,.076,.095),'f6bf46',shadow=False)
+  for z in (-2,-9,10):
+   x=side*4.85
+   for dx in (-.185,.185):
+    for dz in (-.185,.185):
+     post('Рама фонаря',x+dx,1.33,z+dz,.54,.04,BEAM,shadow=False)
+   post('Золотой кант',x,1.56,z,.055,.62,GOLD,shadow=False)
+  for j in range(14):
+   x=side*garden.uniform(3.2,5.1)
+   z=garden.uniform(-12,13)
+   ball('Лепесток',(x,.038,z),(.21,.036,.105),garden.choice(['c66a37','d99440','de7351']),yaw=j*2.39,shadow=False)
+ area('11 • Камыши у берега')
+ for sign in (-1,1):
+  for i in range(9):
+   x=sign*(7+i*3.4)
+   z=-46.7-garden.random()
+   for k in range(4):
+    u=x+garden.uniform(-.55,.55)
+    h=garden.uniform(.4,1.25)
+    stem('Камыш',(u,-1.13,z),(u+.2,h-.8,z+.13*k),.052,'91a154',shadow=False)
+    if k==1:post('Метёлка',u+.2,h-.64,z+.13*k,.34,.12,'b77737',shadow=False)
  write('Shared/Layout.luau','-- Static collision volumes correspond to the scenery in the place.\nreturn {blocks='+lua(blocks)+',route='+lua(route)+',trees='+lua(trees)+'}\n')
 

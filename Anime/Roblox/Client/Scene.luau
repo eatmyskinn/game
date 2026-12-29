@@ -6,6 +6,7 @@ local W=require(R.World)
 local Rig=require(R.Rig)
 local Animation=require(script.Parent.Animation)
 local Q=require(script.Parent.Brush)
+local Garden=require(script.Parent:WaitForChild('Garden'))
 local Scene={}
 Scene.__index=Scene
 local V,U,Z=Vector3.new,Vector3.yAxis,Vector3.zero
@@ -97,6 +98,7 @@ function Scene.new(ui)
  self.folder=Instance.new("Folder") self.folder.Name="Мир синоби" self.folder.Parent=workspace
  self.set=Instance.new("Folder") self.set.Name="Жители" self.set.Parent=self.folder
  self.river=workspace:WaitForChild("Valley",12)
+ self.garden=Garden.new()
  self.lastRoom=false
  self.gate=part(self.set,"Засов",V(6,6,2),V(28,3,-75),"874731",Enum.Material.WoodPlanks)
  for i,rec in ipairs(W.spots) do
@@ -123,10 +125,11 @@ function Scene.new(ui)
   end)
   for _,node in ipairs(self.river:GetDescendants()) do
    if node:IsA("BasePart") then
+    self.garden:add(node)
     if node.Name=="Листва" or node.Name=="Крона" or node.Name=="Свет на листьях" then
      table.insert(self.candidates,node)
     elseif node.Name=="Водохранилище" then self.lake=node
-    elseif node.Name=="Рябь" or node.Name=="Трава" or node.Name=="Утоптанная земля" or node.Name=="Ребро" then table.insert(self.decor,node) end
+    elseif node.Name=="Лепесток" or node.Name=="Рябь" or node.Name=="Трава" or node.Name=="Утоптанная земля" or node.Name=="Ребро" then table.insert(self.decor,node) end
    end
   end
  end
@@ -135,8 +138,9 @@ end
 function Scene:detail(level)
  if self.quality==level then return end
  self.quality=level
+ self.garden:quality(level)
  for i=#self.petals,math.floor(54*level)+1,-1 do self.petals[i]:Destroy() self.petals[i]=nil end
- for i,n in ipairs(self.decor) do n.LocalTransparencyModifier=i%10>level*10 and 1 or 0 end
+ for i,n in ipairs(self.decor) do n.LocalTransparencyModifier=(i-1)%10>=level*10 and 1 or 0 end
 end
 function Scene:dispose(entry)
  if entry.rig then entry.rig:dispose() end
@@ -260,6 +264,7 @@ end
 function Scene:frame(dt,t)
  local ui=self.ui
  if not ui.snapshot or not ui.me then return end
+ self.garden:update(t,ui.me[3]*S,ui.snapshot.phase==2)
  for i,p in ipairs(self.spinning) do p.CFrame=CFrame.new((W.secrets[i]+U*(.86+.069*math.sin(3*t)))*S)*CFrame.Angles(.25,t*2,.4) end
  for id,x in pairs(self.models) do
   local row=x.row
@@ -290,6 +295,8 @@ function Scene:frame(dt,t)
    end
   end
   local floor=W.floor(x.p,nil,ui.snapshot.phase==2)
+  local lift=math.clamp((x.p.Y-floor)/6,0,1)
+  x.shadow.Transparency=.56+.4*lift
   x.shadow.Position=V(x.p.X,floor+.054,x.p.Z)*S
   if x.badge then
    x.badge.Position=(x.p+U*2.24)*S x.gauge(row[5]/row[6])
